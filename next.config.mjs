@@ -1,5 +1,44 @@
+// 2026-12 リブランド: 全ページを https://olune.jp へ恒久リダイレクトする。
+// 上から順に評価されるため、個別ページの対応付け → 最後に全体をトップへ、の順で並べる。
+// クエリ文字列（UTM・gclid など）はそのまま引き継がれる。
+const NEW_ORIGIN = 'https://olune.jp'
+
+const REDIRECT_MAP = [
+  // 治療・料金
+  ['/menu/mounjaro',                 '/medicine/mounjaro/'],
+  ['/menu/isotretinoin',             '/medicine/isotretinoin/'],
+  ['/menu/:path*',                   '/medicine/'],
+  ['/price',                         '/price/'],
+  ['/access',                        '/clinic/'],
+  // 法務
+  ['/legal/privacy',                 '/privacy/'],
+  ['/legal/terms',                   '/terms/'],
+  ['/legal/tokusho',                 '/legal/tokushoho/'],
+  // コラム（新サイトに同じ記事は無いため、テーマが近いページへ）
+  ['/column/:slug(.*mounjaro.*)',    '/medicine/mounjaro/'],
+  ['/column/:slug(.*isotretinoin.*)', '/medicine/isotretinoin/'],
+  ['/column/:slug(.*nikibi.*)',      '/medical/skin/'],
+  ['/column/:path*',                 '/column/'],
+  // LP（001 = 医療ダイエット、002 = ニキビ治療）
+  ['/lp/:slug(001_\\d+)',            '/medical/diet/'],
+  ['/lp/:slug(002_\\d+)',            '/medical/skin/'],
+  // 上記以外はすべてトップへ
+  ['/:path*',                        '/'],
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // 末尾スラッシュ有無の正規化で1回余計にリダイレクトされるのを防ぐ
+  skipTrailingSlashRedirect: true,
+  async redirects() {
+    return REDIRECT_MAP.flatMap(([source, destination]) => {
+      const rule = { destination: `${NEW_ORIGIN}${destination}`, permanent: true }
+      // 「:path*」で終わるルールは末尾スラッシュ付きも元から一致する
+      return source.endsWith('*')
+        ? [{ source, ...rule }]
+        : [{ source, ...rule }, { source: `${source}/`, ...rule }]
+    })
+  },
   async rewrites() {
     return [
       { source: '/lp/:slug', destination: '/lp/:slug/index.html' },
