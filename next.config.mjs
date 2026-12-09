@@ -22,22 +22,26 @@ const REDIRECT_MAP = [
   // LP（001 = 医療ダイエット、002 = ニキビ治療）
   ['/lp/:slug(001_\\d+)',            '/medical/diet/'],
   ['/lp/:slug(002_\\d+)',            '/medical/skin/'],
-  // 上記以外はすべてトップへ
-  ['/:path*',                        '/'],
 ]
+
+// /lp/002（お試しイソトレ LP）だけは旧ドメインのまま表示する。
+// public/lp/002/ に olune.jp/lp/002/ のコピーを置いてあり、配下のアセットも含めてリダイレクト対象から外す。
+// それ以外はすべてトップへ。
+const CATCH_ALL_SOURCE = '/:path((?!lp/002(?:/|$)).*)'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // 末尾スラッシュ有無の正規化で1回余計にリダイレクトされるのを防ぐ
   skipTrailingSlashRedirect: true,
   async redirects() {
-    return REDIRECT_MAP.flatMap(([source, destination]) => {
+    const mapped = REDIRECT_MAP.flatMap(([source, destination]) => {
       const rule = { destination: `${NEW_ORIGIN}${destination}`, permanent: true }
       // 「:path*」で終わるルールは末尾スラッシュ付きも元から一致する
       return source.endsWith('*')
         ? [{ source, ...rule }]
         : [{ source, ...rule }, { source: `${source}/`, ...rule }]
     })
+    return [...mapped, { source: CATCH_ALL_SOURCE, destination: `${NEW_ORIGIN}/`, permanent: true }]
   },
   async rewrites() {
     return [
