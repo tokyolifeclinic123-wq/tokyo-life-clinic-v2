@@ -98,7 +98,7 @@ body {
     position: absolute;
     display: block;
     z-index: 50;
-    bottom: 40px;
+    bottom: 21px;
     left: 50%;
     transform: translateX(-50%);
     width: 90%;
