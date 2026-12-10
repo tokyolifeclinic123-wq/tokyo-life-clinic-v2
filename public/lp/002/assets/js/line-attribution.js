@@ -19,6 +19,9 @@
   ];
   const storageKey = 'olune.line.oln_id';
   const adStorageKey = 'olune.line.ad';
+  // Google Ads click IDs on the landing URL are passed on to the LINE destination.
+  const clickIdNames = ['gclid', 'gbraid', 'wbraid'];
+  const clickStorageKey = 'olune.line.click';
   const known = value => Object.prototype.hasOwnProperty.call(routes, value);
   let source = '';
   const params = new URLSearchParams(location.search);
@@ -39,7 +42,7 @@
   let ad = adRoute ? {lp: adRoute.lp, postcode: adRoute.postcode, fbclid: params.get('fbclid') || ''} : null;
   try {
     if (ad) sessionStorage.setItem(adStorageKey, JSON.stringify(ad));
-    else if (['oln_id', 'utm_content', 'postcode', 'gclid', 'fbclid'].some(name => params.has(name))) {
+    else if (['oln_id', 'utm_content', 'postcode', 'fbclid', ...clickIdNames].some(name => params.has(name))) {
       sessionStorage.removeItem(adStorageKey);
     } else {
       const saved = JSON.parse(sessionStorage.getItem(adStorageKey) || 'null');
@@ -48,9 +51,24 @@
       }
     }
   } catch (_) {}
-  const destination = ad
+  // Click IDs are kept for the tab session while the route stays the same, because
+  // internal links and the LP logo reload the page without them.
+  const routeKey = ad ? 'ad:' + ad.lp + ':' + ad.postcode : source;
+  let clickIds = {};
+  clickIdNames.forEach(name => { if (params.get(name)) clickIds[name] = params.get(name); });
+  try {
+    if (Object.keys(clickIds).length) sessionStorage.setItem(clickStorageKey, JSON.stringify({route: routeKey, ids: clickIds}));
+    else {
+      const saved = JSON.parse(sessionStorage.getItem(clickStorageKey) || 'null');
+      if (saved && saved.route === routeKey && saved.ids && !params.has('fbclid')) {
+        clickIdNames.forEach(name => { if (typeof saved.ids[name] === 'string' && saved.ids[name]) clickIds[name] = saved.ids[name]; });
+      } else sessionStorage.removeItem(clickStorageKey);
+    }
+  } catch (_) {}
+  const destination = (ad
     ? adBaseURL + '&postcode=' + encodeURIComponent(ad.postcode) + (ad.fbclid ? '&fbclid=' + encodeURIComponent(ad.fbclid) : '')
-    : source ? routes[source] : defaultURL;
+    : source ? routes[source] : defaultURL) +
+    clickIdNames.map(name => clickIds[name] ? '&' + name + '=' + encodeURIComponent(clickIds[name]) : '').join('');
   function update(anchor) {
     const href = anchor.getAttribute('href');
     if (!href) return;
