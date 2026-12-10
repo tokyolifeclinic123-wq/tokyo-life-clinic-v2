@@ -10,7 +10,15 @@
     Google_ad_skin_202712: 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=vcmaqJ',
     Google_ad_diet_202712: 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=b1VSu0',
   };
+  // Meta ads counted one by one in L Message. An entry applies only on its own LP,
+  // when utm_content (ad ID) and postcode in the landing URL both match.
+  const adBaseURL = 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=kHOe9I';
+  const adRoutes = [
+    {lp: '/lp/002', adId: '120251993670480299', postcode: 'dakNva91Oog3j'},
+    {lp: '/lp/002_01', adId: '120252104886380299', postcode: 'Vk8gGk9m3nKxY'},
+  ];
   const storageKey = 'olune.line.oln_id';
+  const adStorageKey = 'olune.line.ad';
   const known = value => Object.prototype.hasOwnProperty.call(routes, value);
   let source = '';
   const params = new URLSearchParams(location.search);
@@ -23,7 +31,26 @@
     source = params.get('oln_id');
     source = known(source) ? source : '';
   }
-  const destination = source ? routes[source] : defaultURL;
+  // Ad-specific route. It is kept for the tab session on the same LP (e.g. after the
+  // logo link reloads the LP without its query) until another source is named.
+  const lpPath = location.pathname.replace(/\/(?:index\.html)?$/, '');
+  const adRoute = adRoutes.find(route => route.lp === lpPath && route.adId === params.get('utm_content') &&
+      route.postcode === params.get('postcode'));
+  let ad = adRoute ? {lp: adRoute.lp, postcode: adRoute.postcode, fbclid: params.get('fbclid') || ''} : null;
+  try {
+    if (ad) sessionStorage.setItem(adStorageKey, JSON.stringify(ad));
+    else if (['oln_id', 'utm_content', 'postcode', 'gclid', 'fbclid'].some(name => params.has(name))) {
+      sessionStorage.removeItem(adStorageKey);
+    } else {
+      const saved = JSON.parse(sessionStorage.getItem(adStorageKey) || 'null');
+      if (saved && saved.lp === lpPath && adRoutes.some(route => route.lp === saved.lp && route.postcode === saved.postcode)) {
+        ad = {lp: saved.lp, postcode: saved.postcode, fbclid: typeof saved.fbclid === 'string' ? saved.fbclid : ''};
+      }
+    }
+  } catch (_) {}
+  const destination = ad
+    ? adBaseURL + '&postcode=' + encodeURIComponent(ad.postcode) + (ad.fbclid ? '&fbclid=' + encodeURIComponent(ad.fbclid) : '')
+    : source ? routes[source] : defaultURL;
   function update(anchor) {
     const href = anchor.getAttribute('href');
     if (!href) return;
