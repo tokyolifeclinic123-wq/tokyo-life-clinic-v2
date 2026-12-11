@@ -20,15 +20,16 @@ const REDIRECT_MAP = [
   ['/column/:slug(.*nikibi.*)',      '/medical/skin/'],
   ['/column/:path*',                 '/column/'],
   // LP（001 = 医療ダイエット、002 = ニキビ治療）
-  ['/lp/:slug(001_\\d+)',            '/medical/diet/'],
+  // 001_2 は下記のとおり旧ドメインのまま表示するので除外
+  ['/lp/:slug(001_(?!2(?:/|$))\\d+)',    '/medical/diet/'],
   // 002_01 は下記のとおり旧ドメインのまま表示するので除外
   ['/lp/:slug(002_(?!01(?:/|$))\\d+)',     '/medical/skin/'],
 ]
 
-// /lp/002（お試しイソトレ）と /lp/002_01（イソトレ6ヶ月）だけは旧ドメインのまま表示する。
+// /lp/002（お試しイソトレ）、/lp/002_01（イソトレ6ヶ月）、/lp/001_2（医療ダイエット・お試しなし）だけは旧ドメインのまま表示する。
 // public/lp/ に olune.jp の同名 LP のコピーを置いてあり、配下のアセットも含めてリダイレクト対象から外す。
 // それ以外はすべてトップへ。
-const CATCH_ALL_SOURCE = '/:path((?!lp/002(?:_01)?(?:/|$)).*)'
+const CATCH_ALL_SOURCE = '/:path((?!lp/(?:002(?:_01)?|001_2)(?:/|$)).*)'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
