@@ -9,6 +9,7 @@
     Meta_ad_diet_202712: 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=5lzjTL',
     Google_ad_skin_202712: 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=vcmaqJ',
     Google_ad_diet_202712: 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=b1VSu0',
+    Google_ad_sleep_202712: 'https://s.lmes.jp/landing-qr/2009572394-pVRJCTc4?uLand=1WBui7',
   };
   // Meta ads counted one by one in L Message. An entry applies only on its own LP,
   // when utm_content (ad ID) and postcode in the landing URL both match.
